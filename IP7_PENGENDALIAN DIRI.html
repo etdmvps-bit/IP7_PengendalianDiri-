@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Protokol 90: Override</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --neon-blue: #00f3ff;
+            --neon-pink: #ff00ea;
+            --neon-red: #ff3333;
+            --dark-bg: #0b0f19;
+            --glass-bg: rgba(15, 23, 42, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--dark-bg);
+            color: white;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(0, 243, 255, 0.05), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(255, 0, 234, 0.05), transparent 25%);
+        }
+
+        h1, h2, h3, .timer-text {
+            font-family: 'Rajdhani', sans-serif;
+        }
+
+        /* Glassmorphism Utilities */
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        /* Heartbeat & Danger Animations */
+        @keyframes heartbeat {
+            0% { transform: scale(1); box-shadow: inset 0 0 0px transparent; }
+            14% { transform: scale(1.02); box-shadow: inset 0 0 20px rgba(255, 51, 51, 0.2); }
+            28% { transform: scale(1); box-shadow: inset 0 0 0px transparent; }
+            42% { transform: scale(1.02); box-shadow: inset 0 0 20px rgba(255, 51, 51, 0.2); }
+            70% { transform: scale(1); box-shadow: inset 0 0 0px transparent; }
+        }
+
+        @keyframes screen-red-flash {
+            0% { background-color: transparent; }
+            50% { background-color: rgba(255, 0, 0, 0.15); }
+            100% { background-color: transparent; }
+        }
+
+        .danger-state {
+            animation: screen-red-flash 1s infinite, heartbeat 1s infinite;
+            border: 2px solid var(--neon-red);
+        }
+
+        .mild-danger-state {
+            animation: heartbeat 1.5s infinite;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--dark-bg); }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--neon-blue); }
+
+        /* Button Hover Effects */
+        .btn-choice {
+            transition: all 0.2s ease;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .btn-choice:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0, 243, 255, 0.3);
+            border-color: var(--neon-blue);
+        }
+        
+        .progress-bar-fill {
+            transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <!-- OVERLAY VIGNETTE -->
+    <div id="vignette" class="fixed inset-0 pointer-events-none z-0 transition-colors duration-500"></div>
+
+    <!-- SCREEN 1: GATEWAY -->
+    <div id="screen-gateway" class="glass-panel rounded-2xl w-full max-w-md p-8 relative z-10 flex flex-col items-center animate-fade-in text-center">
+        <div class="w-20 h-20 bg-red-600 rounded-full flex items-center justify-center mb-6 shadow-[0_0_30px_rgba(220,38,38,0.6)] animate-pulse">
+            <svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+        </div>
+        <h1 class="text-4xl font-bold mb-2 tracking-wider uppercase text-transparent bg-clip-text bg-gradient-to-r from-red-500 to-orange-500">Protokol 90</h1>
+        <h2 class="text-2xl font-bold mb-6 tracking-widest text-gray-300">OVERRIDE</h2>
+        
+        <p class="text-sm text-gray-400 mb-8 italic">"Satu teguran impulsif bisa menghancurkan moral tim. Anda punya 90 detik untuk membajak sistem biologis Anda."</p>
+
+        <div class="w-full space-y-4 mb-8 text-left">
+            <div>
+                <label class="block text-xs text-gray-400 uppercase font-bold mb-1 ml-1">Nama Leader</label>
+                <input type="text" id="input-name" placeholder="Masukkan Nama Anda..." class="w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition-all">
+            </div>
+            <div>
+                <label class="block text-xs text-gray-400 uppercase font-bold mb-1 ml-1">NIK</label>
+                <input type="text" id="input-nik" placeholder="Masukkan NIK..." class="w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition-all">
+            </div>
+        </div>
+
+        <button onclick="goToBriefing()" class="w-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold py-3 px-6 rounded-lg uppercase tracking-widest shadow-[0_0_15px_rgba(0,243,255,0.4)] transition-all transform hover:scale-105">
+            Inisiasi Protokol
+        </button>
+
+        <div class="mt-8 pt-4 border-t border-gray-700/50 w-full text-xs text-gray-500">
+            Education & Training Dept. &copy; 2026
+        </div>
+    </div>
+
+    <!-- SCREEN 2: BRIEFING -->
+    <div id="screen-briefing" class="hidden glass-panel rounded-2xl w-full max-w-lg p-8 relative z-10 flex flex-col animate-fade-in">
+        <h2 class="text-3xl font-bold text-cyan-400 mb-4 uppercase border-b border-gray-700 pb-2">Mission Briefing</h2>
+        
+        <div class="space-y-4 text-sm text-gray-300 leading-relaxed mb-6 h-64 overflow-y-auto pr-2">
+            <p><strong class="text-white text-base">SITUASI:</strong><br>
+            Tenggat waktu pekerjaan terlewat. Hasil kerja bawahan jauh dari standar. Yang terburuk: Anda melihat staf tersebut malah bersantai. <b>"Banjir kimiawi" amarah terjadi di otak Anda.</b> Adrenalin membanjiri darah, napas pendek, Anda siap meledak.</p>
+            
+            <p><strong class="text-white text-base">OBJEKTIF:</strong><br>
+            Secara ilmiah, lonjakan kimiawi amarah hanya bertahan <span class="text-red-400 font-bold">90 detik</span>. Pertempuran Anda bukan dengan staf, tapi dengan biologi Anda sendiri. Tahan diri dan lakukan Intervensi Biologis.</p>
+
+            <p><strong class="text-white text-base">ATURAN PROTOKOL:</strong></p>
+            <ul class="list-disc pl-5 space-y-2">
+                <li>Anda memiliki waktu <b>90 Detik</b> untuk menyelesaikan <b>4 tahap intervensi</b>.</li>
+                <li>Gunakan prinsip <b>D-A-N-R</b> (Dinginkan, Aktifkan, Napas, Rilekskan).</li>
+                <li><span class="text-red-400 font-bold">PENALTI:</span> Keputusan yang salah akan <b>memotong waktu 10 detik</b>.</li>
+                <li>Jika waktu habis sebelum selesai, Anda <b>GAGAL</b> dan meledak memaki staf.</li>
+            </ul>
+        </div>
+
+        <button onclick="startGame()" class="w-full bg-red-600 hover:bg-red-500 text-white font-bold py-4 px-6 rounded-lg uppercase tracking-widest shadow-[0_0_20px_rgba(220,38,38,0.5)] transition-all animate-pulse">
+            Saya Siap - Mulai Timer!
+        </button>
+    </div>
+
+    <!-- SCREEN 3: GAMEPLAY -->
+    <div id="screen-game" class="hidden glass-panel rounded-2xl w-full max-w-xl p-6 relative z-10 flex flex-col h-[85vh]">
+        
+        <!-- Header: Top Bar -->
+        <div class="flex justify-between items-center mb-4 bg-slate-900/80 p-3 rounded-lg border border-slate-700">
+            <div class="flex items-center gap-3">
+                <button onclick="toggleAudio()" id="btn-audio" class="p-2 bg-slate-700 hover:bg-slate-600 rounded-full transition-colors">
+                    <svg id="icon-audio-on" class="w-5 h-5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5 10v4a2 2 0 002 2h2.286l3.714 3.714A1 1 0 0015 19V5a1 1 0 00-1.714-.714L9.286 8H7a2 2 0 00-2 2z"></path></svg>
+                    <svg id="icon-audio-off" class="w-5 h-5 text-gray-500 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.633L5.586 15z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"></path></svg>
+                </button>
+                <div class="text-sm font-bold text-gray-300">SCORE: <span id="ui-score" class="text-cyan-400">0</span></div>
+            </div>
+            
+            <div class="text-center">
+                <div class="text-xs text-gray-400 uppercase tracking-widest">Waktu Tersisa</div>
+                <div id="ui-timer" class="timer-text text-4xl font-bold text-red-500 drop-shadow-[0_0_10px_rgba(239,68,68,0.8)]">01:30</div>
+            </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="w-full bg-slate-800 rounded-full h-2.5 mb-6 border border-slate-700">
+            <div id="ui-progress" class="bg-gradient-to-r from-cyan-500 to-blue-500 h-2.5 rounded-full progress-bar-fill shadow-[0_0_10px_rgba(0,243,255,0.5)]" style="width: 0%"></div>
+        </div>
+        <div class="text-right text-xs text-gray-400 -mt-5 mb-4">Tahap <span id="ui-step">1</span>/<span id="ui-total">4</span></div>
+
+        <!-- Question Area -->
+        <div class="flex-grow flex flex-col justify-center overflow-y-auto mb-4 px-2">
+            <div id="ui-context" class="text-sm text-cyan-300 mb-3 italic border-l-2 border-cyan-500 pl-3">Context here</div>
+            <h3 id="ui-question" class="text-xl md:text-2xl font-semibold mb-6 text-white leading-tight">Question goes here?</h3>
+            
+            <div id="ui-choices" class="space-y-3 mt-auto">
+                <!-- Choices injected by JS -->
+            </div>
+        </div>
+
+        <!-- Penalty Alert (Hidden by default) -->
+        <div id="ui-penalty" class="hidden absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-red-600/90 text-white px-6 py-3 rounded-lg font-bold text-xl shadow-2xl border border-red-400 z-50">
+            -10 DETIK!
+        </div>
+    </div>
+
+    <!-- SCREEN 4: DEBRIEF (RESULT) -->
+    <div id="screen-result" class="hidden glass-panel rounded-2xl w-full max-w-2xl p-6 md:p-8 relative z-10 flex flex-col max-h-[90vh]">
+        <div class="text-center mb-6">
+            <h2 id="result-title" class="text-4xl font-bold uppercase mb-2">Misi Selesai</h2>
+            <p id="result-subtitle" class="text-lg text-gray-300">Analisa Pasca-Tindakan</p>
+        </div>
+
+        <!-- Stats Row -->
+        <div class="grid grid-cols-3 gap-4 mb-6">
+            <div class="bg-slate-800/80 p-3 rounded-lg text-center border border-slate-700">
+                <div class="text-xs text-gray-400 uppercase">Skor</div>
+                <div id="result-score" class="text-2xl font-bold text-cyan-400">0</div>
+            </div>
+            <div class="bg-slate-800/80 p-3 rounded-lg text-center border border-slate-700">
+                <div class="text-xs text-gray-400 uppercase">Sisa Waktu</div>
+                <div id="result-time" class="text-2xl font-bold text-yellow-400">0s</div>
+            </div>
+            <div class="bg-slate-800/80 p-3 rounded-lg text-center border border-slate-700">
+                <div class="text-xs text-gray-400 uppercase">Akurasi</div>
+                <div id="result-accuracy" class="text-2xl font-bold text-green-400">0%</div>
+            </div>
+        </div>
+
+        <!-- Badges Area -->
+        <div id="badges-container" class="flex justify-center gap-4 mb-6 hidden">
+            <!-- Badges injected here -->
+        </div>
+
+        <!-- Feedback List (Scrollable) -->
+        <div class="flex-grow overflow-y-auto bg-slate-900/50 rounded-lg p-4 border border-slate-700 mb-6 custom-scrollbar">
+            <h3 class="text-sm font-bold text-gray-400 uppercase mb-4 sticky top-0 bg-slate-900/90 py-2 border-b border-slate-700 z-10">Tinjauan Intervensi</h3>
+            <div id="feedback-list" class="space-y-4">
+                <!-- Feedback items injected here -->
+            </div>
+        </div>
+
+        <button onclick="resetGame()" class="w-full bg-slate-700 hover:bg-slate-600 text-white font-bold py-4 px-6 rounded-lg uppercase tracking-widest transition-all">
+            Kembali ke Markas (Ulangi)
+        </button>
+    </div>
+
+    <script>
+        // --- GAME DATA: Questions based on 90s Rule & DANR ---
+        const questionsData = [
+            {
+                context: "Langkah kedua: 'A' (Aktifkan Tubuh). Amarah adalah energi yang harus dikeluarkan.",
+                question: "Daripada menggebrak meja, bagaimana cara menyalurkan energi secara positif di lingkungan kantor?",
+                choices: [
+                    { text: "Meremas stress ball atau mengepalkan tangan sekuat tenaga di saku.", isCorrect: true, feedback: "Tepat. Menyalurkan ke otot besar membantu menurunkan sisa adrenalin." },
+                    { text: "Berteriak di dalam toilet.", isCorrect: false, feedback: "Kurang tepat. Mengaktifkan otot besar lebih efektif dan tersembunyi daripada berteriak." }
+                ]
+            },
+            {
+                context: "Kembali ke teori utama. Jika setelah 90 detik berlalu Anda masih memaki staf...",
+                question: "Apa makna dari tindakan Anda tersebut secara psikologis?",
+                choices: [
+                    { text: "Saya secara sadar memilih untuk menyalakan ulang api amarah.", isCorrect: true, feedback: "Benar. Anda memilih untuk merespons dengan memproduksi zat kimia amarah lagi." },
+                    { text: "Staf tersebut memang pantas mendapatkan makian berjam-jam.", isCorrect: false, feedback: "Salah. Menyalahkan pemicu berarti Anda kehilangan kendali atas diri sendiri." }
+                ]
+            },
+            {
+                context: "Anda berhasil tenang. Sistem saraf sudah stabil.",
+                question: "Pemimpin yang hebat (Leader sejati) bukanlah yang berhasil menundukkan timnya dengan teriakan, melainkan...",
+                choices: [
+                    { text: "Yang ditakuti karena ketegasannya memberi sanksi SP seketika.", isCorrect: false, feedback: "Salah. Ketakutan tidak membangun tanggung jawab, hanya kepatuhan semu." },
+                    { text: "Yang berhasil menundukkan dirinya sendiri sebelum mulai bicara.", isCorrect: true, feedback: "Tepat. Pengendalian diri adalah fondasi wibawa dan kepemimpinan objektif." }
+                ]
+            },
+            {
+                context: "Proses D-A-N-R selesai. Anda berhadapan kembali dengan staf.",
+                question: "Tindakan apa (Prioritize & Execute) yang menunjukkan kewibawaan Anda sekarang?",
+                choices: [
+                    { text: "Menyampaikan kekecewaan dengan tenang, lalu memberikan instruksi perbaikan objektif.", isCorrect: true, feedback: "Sempurna. Anda menyelesaikan masalah, menjaga wibawa, dan tim merasa dihargai." },
+                    { text: "Mendiamkan staf tersebut seharian sebagai bentuk hukuman mental.", isCorrect: false, feedback: "Salah. Pasif-agresif tidak menyelesaikan masalah dan merusak komunikasi tim." }
+                ]
+            }
+        ];
+
+        // --- STATE MANAGEMENT ---
+        let state = {
+            playerName: '',
+            playerNik: '',
+            currentQuestionIndex: 0,
+            score: 0,
+            timeRemaining: 90, // 90 seconds
+            timerInterval: null,
+            answersRecord: [], // { question, isCorrect, feedback }
+            isPlaying: false,
+            audioEnabled: true,
+            phase: 'menu' // Tambahan state untuk mendeteksi fase musik: 'menu', 'game', 'win', 'lose'
+        };
+
+        // --- STREAMING_CHUNK:Implementing Web Audio API Synthesizer... ---
+        // WEB AUDIO API ENGINE (Lightweight, Dynamic Sequencer)
+        let audioCtx;
+        let bgmInterval = null;
+
+        function startBackgroundAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            if (bgmInterval) return; // Cegah interval ganda
+
+            let tick = 0;
+            // Interval 125ms = 1/16th notes pada tempo 120 BPM
+            bgmInterval = setInterval(() => {
+                if (!state.audioEnabled) return;
+                const time = audioCtx.currentTime;
+
+                if (state.phase === 'menu') {
+                    // Menu BGM: Suasana misterius dan antisipasi
+                    if (tick % 32 === 0) {
+                        playSynthChord([220, 277, 329], 'sine', 2.0, 0.05, time); // A minorish pad
+                    }
+                    if (tick % 16 === 0) {
+                        playKick(time, 0.1); // Detak jantung lambat
+                    }
+                } 
+                else if (state.phase === 'game') {
+                    // Game BGM: Tegang, adrenalin naik ala Cyberpunk
+                    const bassNotes = [55, 55, 0, 55, 65, 0, 55, 0, 55, 55, 0, 73, 65, 0, 55, 0];
+                    const note = bassNotes[tick % 16];
+                    
+                    // Bassline driving
+                    if (note > 0) {
+                        playSynthNote(note, 'sawtooth', 0.15, 0.08, time);
+                    }
+
+                    // Hi-hat / Ticking clock (semakin cepat saat waktu menipis)
+                    let isCritical = state.timeRemaining <= 30;
+                    if (tick % 4 === 0 || (isCritical && tick % 2 === 0)) {
+                        playSynthNote(800, 'square', isCritical ? 0.05 : 0.02, 0.03, time);
+                    }
+                    
+                    // Alarm darurat di 10 detik terakhir
+                    if (state.timeRemaining <= 10 && tick % 8 === 0) {
+                        playSynthNote(1200, 'sine', 0.2, 0.1, time);
+                    }
+                } 
+                else if (state.phase === 'win') {
+                    // Win BGM: Lega, terkendali
+                    if (tick % 32 === 0) {
+                        playSynthChord([261.63, 329.63, 392.00], 'sine', 4.0, 0.1, time); // C Major
+                    }
+                } 
+                else if (state.phase === 'lose') {
+                    // Lose BGM: Disonansi, kelam
+                    if (tick % 32 === 0) {
+                        playSynthNote(40, 'sawtooth', 4.0, 0.15, time);
+                        playSynthNote(43, 'sawtooth', 4.0, 0.1, time);
+                    }
+                }
+                tick++;
+            }, 125); 
+        }
+
+        // Helper fungsi audio synth
+        function playSynthNote(freq, type, duration, vol, time) {
+            if(!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, time);
+            gain.gain.setValueAtTime(vol, time);
+            gain.gain.exponentialRampToValueAtTime(0.001, time + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(time);
+            osc.stop(time + duration);
+        }
+
+        function playSynthChord(freqs, type, duration, vol, time) {
+            freqs.forEach(f => playSynthNote(f, type, duration, vol / freqs.length, time));
+        }
+
+        function playKick(time, vol) {
+            if(!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(150, time);
+            osc.frequency.exponentialRampToValueAtTime(0.01, time + 0.3);
+            gain.gain.setValueAtTime(vol, time);
+            gain.gain.exponentialRampToValueAtTime(0.01, time + 0.3);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(time);
+            osc.stop(time + 0.3);
+        }
+
+        function playSFX(type) {
+            if (!state.audioEnabled || !audioCtx) return;
+            const time = audioCtx.currentTime;
+            
+            if (type === 'correct') {
+                playSynthNote(600, 'sine', 0.1, 0.2, time);
+                playSynthNote(900, 'sine', 0.2, 0.2, time + 0.1);
+            } else if (type === 'wrong') {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(300, time);
+                osc.frequency.linearRampToValueAtTime(100, time + 0.3);
+                gain.gain.setValueAtTime(0.3, time);
+                gain.gain.linearRampToValueAtTime(0, time + 0.4);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(time);
+                osc.stop(time + 0.4);
+            } else if (type === 'fail') {
+                playSynthNote(150, 'square', 1.5, 0.3, time);
+            } else if (type === 'win') {
+                [400, 500, 600, 800].forEach((freq, idx) => {
+                    playSynthNote(freq, 'sine', 0.5, 0.15, time + (idx * 0.1));
+                });
+            }
+        }
+
+        function toggleAudio() {
+            state.audioEnabled = !state.audioEnabled;
+            document.getElementById('icon-audio-on').classList.toggle('hidden');
+            document.getElementById('icon-audio-off').classList.toggle('hidden');
+            
+            if (state.audioEnabled && audioCtx) {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+            }
+        }
+
+        // --- STREAMING_CHUNK:Core Game Logic and Flow Control... ---
+        // UI Navigation
+        function showScreen(screenId) {
+            ['screen-gateway', 'screen-briefing', 'screen-game', 'screen-result'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(screenId).classList.remove('hidden');
+        }
+
+        function goToBriefing() {
+            const name = document.getElementById('input-name').value.trim();
+            const nik = document.getElementById('input-nik').value.trim();
+            
+            if (!name || !nik) {
+                // Shake effect instead of alert
+                const gw = document.getElementById('screen-gateway');
+                gw.classList.add('animate-pulse', 'border-red-500', 'border');
+                setTimeout(() => gw.classList.remove('animate-pulse', 'border-red-500', 'border'), 500);
+                return;
+            }
+            
+            state.playerName = name;
+            state.playerNik = nik;
+            
+            // Audio dimulai saat interaksi pertama dengan tombol inisiasi
+            state.phase = 'menu';
+            startBackgroundAudio(); 
+            
+            showScreen('screen-briefing');
+        }
+
+        function startGame() {
+            state.currentQuestionIndex = 0;
+            state.score = 0;
+            state.timeRemaining = 90;
+            state.answersRecord = [];
+            state.isPlaying = true;
+            
+            // Ubah fase BGM ke mode Game (Adrenalin/Tegang)
+            state.phase = 'game';
+            
+            // Set dynamic total indicator
+            document.getElementById('ui-total').textContent = questionsData.length;
+            
+            showScreen('screen-game');
+            renderQuestion();
+            
+            // Start Timer
+            clearInterval(state.timerInterval);
+            state.timerInterval = setInterval(updateTimer, 1000);
+            updateUI();
+        }
+
+        function updateTimer() {
+            state.timeRemaining--;
+            updateUI();
+
+            // Handle visual intensity based on time
+            const gameContainer = document.getElementById('screen-game');
+            const vignette = document.getElementById('vignette');
+            
+            if (state.timeRemaining <= 30 && state.timeRemaining > 10) {
+                gameContainer.classList.add('mild-danger-state');
+                vignette.style.backgroundColor = 'rgba(255, 0, 0, 0.1)';
+            } else if (state.timeRemaining <= 10) {
+                gameContainer.classList.remove('mild-danger-state');
+                gameContainer.classList.add('danger-state');
+                vignette.style.backgroundColor = 'rgba(255, 0, 0, 0.2)';
+            }
+
+            if (state.timeRemaining <= 0) {
+                endGame('timeout');
+            }
+        }
+
+        function formatTime(seconds) {
+            const m = Math.floor(seconds / 60);
+            const s = seconds % 60;
+            return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+        }
+
+        function updateUI() {
+            // Update Timer Text
+            const timerEl = document.getElementById('ui-timer');
+            timerEl.textContent = formatTime(Math.max(0, state.timeRemaining));
+            
+            // Color timer red if low
+            if (state.timeRemaining <= 30) {
+                timerEl.classList.add('text-red-500');
+                timerEl.classList.remove('text-cyan-400');
+            } else {
+                timerEl.classList.remove('text-red-500');
+                timerEl.classList.add('text-cyan-400');
+            }
+
+            // Update Score & Progress
+            document.getElementById('ui-score').textContent = state.score;
+            document.getElementById('ui-step').textContent = state.currentQuestionIndex + 1;
+            
+            const progressPct = (state.currentQuestionIndex / questionsData.length) * 100;
+            document.getElementById('ui-progress').style.width = `${progressPct}%`;
+        }
+
+        // --- STREAMING_CHUNK:Rendering Questions and Handling Input... ---
+        function renderQuestion() {
+            const q = questionsData[state.currentQuestionIndex];
+            document.getElementById('ui-context').textContent = q.context;
+            document.getElementById('ui-question').textContent = q.question;
+            
+            const choicesContainer = document.getElementById('ui-choices');
+            choicesContainer.innerHTML = ''; // Clear previous
+            
+            // Shuffle choices for variety
+            const shuffledChoices = [...q.choices].sort(() => Math.random() - 0.5);
+
+            shuffledChoices.forEach((choice, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'btn-choice w-full text-left bg-slate-800 hover:bg-slate-700 p-4 rounded-xl border border-slate-600 text-sm md:text-base leading-relaxed';
+                btn.innerHTML = `<span class="font-bold text-cyan-500 mr-2">${String.fromCharCode(65 + index)}.</span> ${choice.text}`;
+                btn.onclick = () => handleAnswer(choice);
+                choicesContainer.appendChild(btn);
+            });
+        }
+
+        function handleAnswer(selectedChoice) {
+            const q = questionsData[state.currentQuestionIndex];
+            
+            // Record answer for debrief
+            state.answersRecord.push({
+                question: q.question,
+                isCorrect: selectedChoice.isCorrect,
+                feedback: selectedChoice.feedback
+            });
+
+            if (selectedChoice.isCorrect) {
+                playSFX('correct');
+                state.score += 100;
+            } else {
+                playSFX('wrong');
+                // Apply Penalty: -10 Seconds
+                state.timeRemaining -= 10;
+                showPenaltyAlert();
+            }
+
+            state.currentQuestionIndex++;
+            updateUI();
+
+            if (state.currentQuestionIndex >= questionsData.length) {
+                endGame('completed');
+            } else {
+                renderQuestion();
+            }
+        }
+
+        function showPenaltyAlert() {
+            const alert = document.getElementById('ui-penalty');
+            alert.classList.remove('hidden');
+            setTimeout(() => {
+                alert.classList.add('hidden');
+            }, 800);
+        }
+
+        // --- STREAMING_CHUNK:Calculating Results and Rendering Debrief... ---
+        function endGame(reason) {
+            state.isPlaying = false;
+            clearInterval(state.timerInterval);
+            
+            // Cleanup UI classes
+            const gameContainer = document.getElementById('screen-game');
+            gameContainer.classList.remove('danger-state', 'mild-danger-state');
+            document.getElementById('vignette').style.backgroundColor = 'transparent';
+
+            showScreen('screen-result');
+
+            const titleEl = document.getElementById('result-title');
+            const subtitleEl = document.getElementById('result-subtitle');
+            
+            let isSuccess = false;
+            
+            // Hitung jumlah jawaban yang benar
+            const correctCount = state.answersRecord.filter(a => a.isCorrect).length;
+
+            if (reason === 'timeout') {
+                playSFX('fail');
+                state.phase = 'lose'; // Set musik latar kalah
+                titleEl.textContent = "SISTEM TERBAJAK";
+                titleEl.className = "text-4xl font-bold uppercase mb-2 text-red-500";
+                subtitleEl.textContent = "Waktu 90 Detik Habis. Amarah menguasai Anda. Wibawa hancur.";
+            } else {
+                // Evaluasi berdasarkan jumlah jawaban benar (Dari total 4 soal)
+                if (correctCount === 4) {
+                    isSuccess = true;
+                    playSFX('win');
+                    state.phase = 'win'; // Set musik latar menang
+                    titleEl.textContent = "OVERRIDE BERHASIL";
+                    titleEl.className = "text-4xl font-bold uppercase mb-2 text-green-400 drop-shadow-[0_0_10px_rgba(74,222,128,0.5)]";
+                    subtitleEl.textContent = "Anda berhasil mengendalikan diri secara sempurna.";
+                } else if (correctCount >= 2 && correctCount <= 3) {
+                    isSuccess = true; 
+                    playSFX('win');
+                    state.phase = 'win'; 
+                    titleEl.textContent = "PROTOKOL SELESAI";
+                    titleEl.className = "text-4xl font-bold uppercase mb-2 text-yellow-400 drop-shadow-[0_0_10px_rgba(250,204,21,0.5)]";
+                    subtitleEl.textContent = "Anda hampir berhasil mengendalikan diri.";
+                } else if (correctCount === 1) {
+                    playSFX('fail');
+                    state.phase = 'lose'; // Set musik latar kalah (score rendah)
+                    titleEl.textContent = "PROTOKOL GAGAL";
+                    titleEl.className = "text-4xl font-bold uppercase mb-2 text-orange-500";
+                    subtitleEl.textContent = "Tingkatkan lagi pengendalian dirimu.";
+                } else {
+                    playSFX('fail');
+                    state.phase = 'lose'; 
+                    titleEl.textContent = "PROTOKOL GAGAL";
+                    titleEl.className = "text-4xl font-bold uppercase mb-2 text-red-500";
+                    subtitleEl.textContent = "Pengendalian diri gagal sepenuhnya.";
+                }
+            }
+
+            // Populate Stats
+            document.getElementById('result-score').textContent = state.score;
+            document.getElementById('result-time').textContent = Math.max(0, state.timeRemaining) + 's';
+            
+            const accuracy = Math.round((correctCount / questionsData.length) * 100) || 0;
+            document.getElementById('result-accuracy').textContent = accuracy + '%';
+
+            // Badges
+            renderBadges(isSuccess, accuracy, state.timeRemaining);
+
+            // Populate Feedback List
+            const feedbackContainer = document.getElementById('feedback-list');
+            feedbackContainer.innerHTML = ''; // Clear
+
+            state.answersRecord.forEach((record, idx) => {
+                const item = document.createElement('div');
+                const borderColor = record.isCorrect ? 'border-green-500' : 'border-red-500';
+                const bgColor = record.isCorrect ? 'bg-green-500/10' : 'bg-red-500/10';
+                const icon = record.isCorrect ? '✓' : '✗';
+                const textColor = record.isCorrect ? 'text-green-400' : 'text-red-400';
+
+                item.className = `p-3 rounded-lg border-l-4 ${borderColor} ${bgColor} text-sm mb-2`;
+                item.innerHTML = `
+                    <div class="font-bold text-gray-300 mb-1">Tahap ${idx + 1}: ${record.question}</div>
+                    <div class="${textColor} font-semibold flex items-start gap-2">
+                        <span>${icon}</span>
+                        <span>${record.feedback}</span>
+                    </div>
+                `;
+                feedbackContainer.appendChild(item);
+            });
+        }
+
+        function renderBadges(isSuccess, accuracy, timeRemaining) {
+            const container = document.getElementById('badges-container');
+            container.innerHTML = '';
+            container.classList.remove('hidden');
+
+            const createBadge = (title, colorClass, pathD) => {
+                return `
+                <div class="flex flex-col items-center group cursor-help relative">
+                    <div class="w-12 h-12 rounded-full flex items-center justify-center border-2 border-${colorClass}-500 bg-${colorClass}-900/30 shadow-[0_0_15px_rgba(var(--tw-colors-${colorClass}-500-rgb),0.5)] mb-1 group-hover:scale-110 transition-transform">
+                        <svg class="w-6 h-6 text-${colorClass}-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="${pathD}"></path></svg>
+                    </div>
+                    <div class="text-[10px] font-bold text-gray-400 uppercase text-center w-16 leading-tight">${title}</div>
+                </div>`;
+            };
+
+            let badgesHTML = '';
+            
+            // Completion Badge
+            if(isSuccess) {
+                badgesHTML += createBadge('Leader Sejati', 'blue', 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z');
+            }
+            
+            // Perfect Accuracy Badge
+            if (accuracy === 100) {
+                badgesHTML += createBadge('Kepala Dingin', 'cyan', 'M20.618 5.984A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016zM12 9v2m0 4h.01');
+            }
+
+            // Speed Badge
+            if (isSuccess && timeRemaining >= 45) {
+                badgesHTML += createBadge('Respon Cepat', 'yellow', 'M13 10V3L4 14h7v7l9-11h-7z');
+            }
+
+            if (badgesHTML === '') {
+                // Participation badge if failed
+                badgesHTML = createBadge('Belajar Terus', 'gray', 'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253');
+            }
+
+            container.innerHTML = badgesHTML;
+        }
+
+        function resetGame() {
+            // Reset to gateway but keep name/NIK if desired, or go straight to briefing.
+            // Kembalikan musik BGM ke mode santai/menu
+            state.phase = 'menu';
+            showScreen('screen-briefing');
+        }
+    </script>
+</body>
+</html>
