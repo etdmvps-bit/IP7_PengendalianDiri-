@@ -115,10 +115,6 @@
         <button onclick="goToBriefing()" class="w-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold py-3 px-6 rounded-lg uppercase tracking-widest shadow-[0_0_15px_rgba(0,243,255,0.4)] transition-all transform hover:scale-105">
             Inisiasi Protokol
         </button>
-
-        <div class="mt-8 pt-4 border-t border-gray-700/50 w-full text-xs text-gray-500">
-            Education & Training Dept. &copy; 2026
-        </div>
     </div>
 
     <!-- SCREEN 2: BRIEFING -->
@@ -223,12 +219,87 @@
             </div>
         </div>
 
+        <!-- Save Indicator -->
+        <div id="save-status" class="text-center text-xs font-bold text-gray-400 mb-4 h-4 transition-colors">
+            <!-- Disuntik saat menyimpan ke database -->
+        </div>
+
         <button onclick="resetGame()" class="w-full bg-slate-700 hover:bg-slate-600 text-white font-bold py-4 px-6 rounded-lg uppercase tracking-widest transition-all">
             Kembali ke Markas (Ulangi)
         </button>
     </div>
 
     <script>
+        /**
+         * ============================================================================
+         * FUNGSI INTEGRASI GOOGLE SHEETS
+         * ============================================================================
+         * Fungsi ini bertugas mengirimkan payload data performa pemain secara 
+         * asynchronous ke URL Web App Google Apps Script.
+         * 
+         * DOKUMENTASI TRIGGER & FLOW:
+         * 1. Fungsi ini harus dipanggil (di-trigger) tepat pada saat siklus permainan
+         *    telah mencapai kondisi akhir ("Game Over" akibat waktu habis atau 
+         *    "Quiz Finish" karena soal terakhir telah dijawab).
+         * 2. Pada struktur kode ini, trigger ditempatkan pada akhir dari fungsi `endGame()`,
+         *    tepatnya sesaat setelah hasil (skor, akurasi, dan badge) selesai dikalkulasi
+         *    dan UI dialihkan (render) ke layar hasil (Result Screen).
+         */
+        async function sendGameDataToGoogleSheets(statusMisi, akurasi, stringBadges) {
+            const webhookUrl = 'https://script.google.com/macros/s/AKfycbyH3QK-PQWHcQLvPBTIyPmbn4iPzjCbXhoaK20d0-ulo5vVdT_oPSkHipOsbT1GnTPF/exec';
+            
+            // Indikator UI menunjukkan proses sinkronisasi sedang berjalan
+            const statusEl = document.getElementById('save-status');
+            statusEl.textContent = 'Menyinkronkan data ke markas...';
+            statusEl.classList.add('text-cyan-400', 'animate-pulse');
+
+            // Susun Payload (Key 100% dicocokkan dengan requirement GAS backend)
+            const playerData = {
+                Timestamp: new Date().toISOString(),
+                NIK: state.playerNik,
+                Nama_Leader: state.playerName,
+                Status_Misi: statusMisi,
+                Skor_Akhir: state.score,
+                Sisa_Waktu_Detik: Math.max(0, state.timeRemaining),
+                Akurasi: akurasi,
+                Badges_Pencapaian: stringBadges,
+                // Diubah menggunakan JSON.stringify agar formatnya menjadi Text (JSON) sesuai permintaan
+                Log_Interaksi_Jawaban: JSON.stringify(state.answersRecord)
+            };
+
+            try {
+                const response = await fetch(webhookUrl, {
+                    method: 'POST',
+                    mode: 'cors',
+                    headers: {
+                        // Header text/plain sangat disarankan untuk menghindari preflight CORS issue pada GAS
+                        'Content-Type': 'text/plain;charset=utf-8' 
+                    },
+                    body: JSON.stringify(playerData)
+                });
+
+                // Coba mem-parsing hasil respons. Dibungkus blok try-catch ringan jika sewaktu-waktu GAS
+                // gagal merespons dengan JSON (mencegah breaking).
+                let result = {};
+                try {
+                    result = await response.json();
+                } catch (e) {
+                    result = { status: 'success' }; // Fallback jika GAS hanya return empty 200 OK
+                }
+                
+                // Update indikator sukses pada UI
+                statusEl.textContent = '✓ Data berhasil diamankan ke Server.';
+                statusEl.classList.replace('text-cyan-400', 'text-green-500');
+                statusEl.classList.remove('animate-pulse');
+
+            } catch (error) {
+                console.error('Error saving data:', error);
+                statusEl.textContent = '⚠ Gagal menyinkronkan data (Periksa koneksi).';
+                statusEl.classList.replace('text-cyan-400', 'text-red-500');
+                statusEl.classList.remove('animate-pulse');
+            }
+        }
+
         // --- GAME DATA: Questions based on 90s Rule & DANR ---
         const questionsData = [
             {
@@ -240,10 +311,10 @@
                 ]
             },
             {
-                context: "Kembali ke teori utama. Jika setelah 90 detik berlalu Anda masih memaki staf...",
-                question: "Apa makna dari tindakan Anda tersebut secara psikologis?",
+                context: "Evaluasi Pasca-90 Detik: Mengelola Keputusan Sadar.",
+                question: "Apabila Anda sebagai atasan masih memaki tim Anda lebih dari 90 detik, maka secara psikologis tindakan Anda adalah...",
                 choices: [
-                    { text: "Saya secara sadar memilih untuk menyalakan ulang api amarah.", isCorrect: true, feedback: "Benar. Anda memilih untuk merespons dengan memproduksi zat kimia amarah lagi." },
+                    { text: "Saya secara sadar memilih untuk menyalakan dan membiarkan api amarah untuk terus muncul.", isCorrect: true, feedback: "Benar. Anda memilih untuk merespons dengan memproduksi zat kimia amarah lagi." },
                     { text: "Staf tersebut memang pantas mendapatkan makian berjam-jam.", isCorrect: false, feedback: "Salah. Menyalahkan pemicu berarti Anda kehilangan kendali atas diri sendiri." }
                 ]
             },
@@ -271,16 +342,15 @@
             playerNik: '',
             currentQuestionIndex: 0,
             score: 0,
-            timeRemaining: 90, // 90 seconds
+            timeRemaining: 90, 
             timerInterval: null,
-            answersRecord: [], // { question, isCorrect, feedback }
+            answersRecord: [], 
             isPlaying: false,
             audioEnabled: true,
-            phase: 'menu' // Tambahan state untuk mendeteksi fase musik: 'menu', 'game', 'win', 'lose'
+            phase: 'menu' 
         };
 
-        // --- STREAMING_CHUNK:Implementing Web Audio API Synthesizer... ---
-        // WEB AUDIO API ENGINE (Lightweight, Dynamic Sequencer)
+        // --- WEB AUDIO API ENGINE ---
         let audioCtx;
         let bgmInterval = null;
 
@@ -290,52 +360,44 @@
                 audioCtx = new AudioContext();
             }
             if (audioCtx.state === 'suspended') audioCtx.resume();
-            if (bgmInterval) return; // Cegah interval ganda
+            if (bgmInterval) return; 
 
             let tick = 0;
-            // Interval 125ms = 1/16th notes pada tempo 120 BPM
             bgmInterval = setInterval(() => {
                 if (!state.audioEnabled) return;
                 const time = audioCtx.currentTime;
 
                 if (state.phase === 'menu') {
-                    // Menu BGM: Suasana misterius dan antisipasi
                     if (tick % 32 === 0) {
-                        playSynthChord([220, 277, 329], 'sine', 2.0, 0.05, time); // A minorish pad
+                        playSynthChord([220, 277, 329], 'sine', 2.0, 0.05, time); 
                     }
                     if (tick % 16 === 0) {
-                        playKick(time, 0.1); // Detak jantung lambat
+                        playKick(time, 0.1);
                     }
                 } 
                 else if (state.phase === 'game') {
-                    // Game BGM: Tegang, adrenalin naik ala Cyberpunk
                     const bassNotes = [55, 55, 0, 55, 65, 0, 55, 0, 55, 55, 0, 73, 65, 0, 55, 0];
                     const note = bassNotes[tick % 16];
                     
-                    // Bassline driving
                     if (note > 0) {
                         playSynthNote(note, 'sawtooth', 0.15, 0.08, time);
                     }
 
-                    // Hi-hat / Ticking clock (semakin cepat saat waktu menipis)
                     let isCritical = state.timeRemaining <= 30;
                     if (tick % 4 === 0 || (isCritical && tick % 2 === 0)) {
                         playSynthNote(800, 'square', isCritical ? 0.05 : 0.02, 0.03, time);
                     }
                     
-                    // Alarm darurat di 10 detik terakhir
                     if (state.timeRemaining <= 10 && tick % 8 === 0) {
                         playSynthNote(1200, 'sine', 0.2, 0.1, time);
                     }
                 } 
                 else if (state.phase === 'win') {
-                    // Win BGM: Lega, terkendali
                     if (tick % 32 === 0) {
-                        playSynthChord([261.63, 329.63, 392.00], 'sine', 4.0, 0.1, time); // C Major
+                        playSynthChord([261.63, 329.63, 392.00], 'sine', 4.0, 0.1, time); 
                     }
                 } 
                 else if (state.phase === 'lose') {
-                    // Lose BGM: Disonansi, kelam
                     if (tick % 32 === 0) {
                         playSynthNote(40, 'sawtooth', 4.0, 0.15, time);
                         playSynthNote(43, 'sawtooth', 4.0, 0.1, time);
@@ -345,7 +407,6 @@
             }, 125); 
         }
 
-        // Helper fungsi audio synth
         function playSynthNote(freq, type, duration, vol, time) {
             if(!audioCtx) return;
             const osc = audioCtx.createOscillator();
@@ -417,8 +478,7 @@
             }
         }
 
-        // --- STREAMING_CHUNK:Core Game Logic and Flow Control... ---
-        // UI Navigation
+        // --- Core Game Logic and Flow Control ---
         function showScreen(screenId) {
             ['screen-gateway', 'screen-briefing', 'screen-game', 'screen-result'].forEach(id => {
                 document.getElementById(id).classList.add('hidden');
@@ -431,7 +491,6 @@
             const nik = document.getElementById('input-nik').value.trim();
             
             if (!name || !nik) {
-                // Shake effect instead of alert
                 const gw = document.getElementById('screen-gateway');
                 gw.classList.add('animate-pulse', 'border-red-500', 'border');
                 setTimeout(() => gw.classList.remove('animate-pulse', 'border-red-500', 'border'), 500);
@@ -441,7 +500,6 @@
             state.playerName = name;
             state.playerNik = nik;
             
-            // Audio dimulai saat interaksi pertama dengan tombol inisiasi
             state.phase = 'menu';
             startBackgroundAudio(); 
             
@@ -455,16 +513,13 @@
             state.answersRecord = [];
             state.isPlaying = true;
             
-            // Ubah fase BGM ke mode Game (Adrenalin/Tegang)
             state.phase = 'game';
             
-            // Set dynamic total indicator
             document.getElementById('ui-total').textContent = questionsData.length;
             
             showScreen('screen-game');
             renderQuestion();
             
-            // Start Timer
             clearInterval(state.timerInterval);
             state.timerInterval = setInterval(updateTimer, 1000);
             updateUI();
@@ -474,7 +529,6 @@
             state.timeRemaining--;
             updateUI();
 
-            // Handle visual intensity based on time
             const gameContainer = document.getElementById('screen-game');
             const vignette = document.getElementById('vignette');
             
@@ -499,11 +553,9 @@
         }
 
         function updateUI() {
-            // Update Timer Text
             const timerEl = document.getElementById('ui-timer');
             timerEl.textContent = formatTime(Math.max(0, state.timeRemaining));
             
-            // Color timer red if low
             if (state.timeRemaining <= 30) {
                 timerEl.classList.add('text-red-500');
                 timerEl.classList.remove('text-cyan-400');
@@ -512,7 +564,6 @@
                 timerEl.classList.add('text-cyan-400');
             }
 
-            // Update Score & Progress
             document.getElementById('ui-score').textContent = state.score;
             document.getElementById('ui-step').textContent = state.currentQuestionIndex + 1;
             
@@ -520,16 +571,15 @@
             document.getElementById('ui-progress').style.width = `${progressPct}%`;
         }
 
-        // --- STREAMING_CHUNK:Rendering Questions and Handling Input... ---
+        // --- Rendering Questions and Handling Input ---
         function renderQuestion() {
             const q = questionsData[state.currentQuestionIndex];
             document.getElementById('ui-context').textContent = q.context;
             document.getElementById('ui-question').textContent = q.question;
             
             const choicesContainer = document.getElementById('ui-choices');
-            choicesContainer.innerHTML = ''; // Clear previous
+            choicesContainer.innerHTML = ''; 
             
-            // Shuffle choices for variety
             const shuffledChoices = [...q.choices].sort(() => Math.random() - 0.5);
 
             shuffledChoices.forEach((choice, index) => {
@@ -544,7 +594,6 @@
         function handleAnswer(selectedChoice) {
             const q = questionsData[state.currentQuestionIndex];
             
-            // Record answer for debrief
             state.answersRecord.push({
                 question: q.question,
                 isCorrect: selectedChoice.isCorrect,
@@ -556,7 +605,6 @@
                 state.score += 100;
             } else {
                 playSFX('wrong');
-                // Apply Penalty: -10 Seconds
                 state.timeRemaining -= 10;
                 showPenaltyAlert();
             }
@@ -579,12 +627,11 @@
             }, 800);
         }
 
-        // --- STREAMING_CHUNK:Calculating Results and Rendering Debrief... ---
+        // --- Calculating Results, Rendering Debrief, AND SENDING DATA ---
         function endGame(reason) {
             state.isPlaying = false;
             clearInterval(state.timerInterval);
             
-            // Cleanup UI classes
             const gameContainer = document.getElementById('screen-game');
             gameContainer.classList.remove('danger-state', 'mild-danger-state');
             document.getElementById('vignette').style.backgroundColor = 'transparent';
@@ -595,22 +642,20 @@
             const subtitleEl = document.getElementById('result-subtitle');
             
             let isSuccess = false;
-            
-            // Hitung jumlah jawaban yang benar
             const correctCount = state.answersRecord.filter(a => a.isCorrect).length;
 
+            // Atur status UI berdasarkan hasil akhir
             if (reason === 'timeout') {
                 playSFX('fail');
-                state.phase = 'lose'; // Set musik latar kalah
+                state.phase = 'lose'; 
                 titleEl.textContent = "SISTEM TERBAJAK";
                 titleEl.className = "text-4xl font-bold uppercase mb-2 text-red-500";
                 subtitleEl.textContent = "Waktu 90 Detik Habis. Amarah menguasai Anda. Wibawa hancur.";
             } else {
-                // Evaluasi berdasarkan jumlah jawaban benar (Dari total 4 soal)
                 if (correctCount === 4) {
                     isSuccess = true;
                     playSFX('win');
-                    state.phase = 'win'; // Set musik latar menang
+                    state.phase = 'win'; 
                     titleEl.textContent = "OVERRIDE BERHASIL";
                     titleEl.className = "text-4xl font-bold uppercase mb-2 text-green-400 drop-shadow-[0_0_10px_rgba(74,222,128,0.5)]";
                     subtitleEl.textContent = "Anda berhasil mengendalikan diri secara sempurna.";
@@ -623,7 +668,7 @@
                     subtitleEl.textContent = "Anda hampir berhasil mengendalikan diri.";
                 } else if (correctCount === 1) {
                     playSFX('fail');
-                    state.phase = 'lose'; // Set musik latar kalah (score rendah)
+                    state.phase = 'lose'; 
                     titleEl.textContent = "PROTOKOL GAGAL";
                     titleEl.className = "text-4xl font-bold uppercase mb-2 text-orange-500";
                     subtitleEl.textContent = "Tingkatkan lagi pengendalian dirimu.";
@@ -643,12 +688,12 @@
             const accuracy = Math.round((correctCount / questionsData.length) * 100) || 0;
             document.getElementById('result-accuracy').textContent = accuracy + '%';
 
-            // Badges
-            renderBadges(isSuccess, accuracy, state.timeRemaining);
+            // Hitung dan Render Badges
+            const earnedBadges = renderBadges(isSuccess, accuracy, state.timeRemaining);
 
             // Populate Feedback List
             const feedbackContainer = document.getElementById('feedback-list');
-            feedbackContainer.innerHTML = ''; // Clear
+            feedbackContainer.innerHTML = ''; 
 
             state.answersRecord.forEach((record, idx) => {
                 const item = document.createElement('div');
@@ -667,6 +712,15 @@
                 `;
                 feedbackContainer.appendChild(item);
             });
+
+            // -------------------------------------------------------------
+            // [TRIGGER POINT - KIRIM DATA KE GOOGLE SHEETS]
+            // Fungsi ini dipanggil tepat di akhir siklus endGame.
+            // -------------------------------------------------------------
+            const finalStatusString = titleEl.textContent; // Contoh: "OVERRIDE BERHASIL"
+            const finalBadgeString = earnedBadges.join(", "); 
+            
+            sendGameDataToGoogleSheets(finalStatusString, accuracy, finalBadgeString);
         }
 
         function renderBadges(isSuccess, accuracy, timeRemaining) {
@@ -685,34 +739,37 @@
             };
 
             let badgesHTML = '';
+            let badgesArray = []; // Array untuk dikirim ke database
             
-            // Completion Badge
             if(isSuccess) {
                 badgesHTML += createBadge('Leader Sejati', 'blue', 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z');
+                badgesArray.push('Leader Sejati');
             }
-            
-            // Perfect Accuracy Badge
             if (accuracy === 100) {
                 badgesHTML += createBadge('Kepala Dingin', 'cyan', 'M20.618 5.984A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016zM12 9v2m0 4h.01');
+                badgesArray.push('Kepala Dingin');
             }
-
-            // Speed Badge
             if (isSuccess && timeRemaining >= 45) {
                 badgesHTML += createBadge('Respon Cepat', 'yellow', 'M13 10V3L4 14h7v7l9-11h-7z');
+                badgesArray.push('Respon Cepat');
             }
-
             if (badgesHTML === '') {
-                // Participation badge if failed
                 badgesHTML = createBadge('Belajar Terus', 'gray', 'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253');
+                badgesArray.push('Belajar Terus');
             }
 
             container.innerHTML = badgesHTML;
+            return badgesArray; // Return array untuk dipakai pada payload
         }
 
         function resetGame() {
-            // Reset to gateway but keep name/NIK if desired, or go straight to briefing.
-            // Kembalikan musik BGM ke mode santai/menu
             state.phase = 'menu';
+            
+            // Bersihkan indikator simpan data jika player mengulang
+            const statusEl = document.getElementById('save-status');
+            statusEl.textContent = '';
+            statusEl.className = 'text-center text-xs font-bold text-gray-400 mb-4 h-4 transition-colors';
+
             showScreen('screen-briefing');
         }
     </script>
